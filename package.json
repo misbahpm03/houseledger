@@ -1,0 +1,24 @@
+{
+  "type": "module",
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.10",
+    "@electric-sql/pglite": "^0.2.17",
+    "@supabase/supabase-js": "^2.45.4",
+    "supabase": "^2.122.0"
+  },
+  "private": true,
+  "scripts": {
+    "test": "node calc.test.mjs && node schema.test.mjs && node report.test.mjs && node store.test.mjs",
+    "apk": "cp node_modules/@supabase/supabase-js/dist/umd/*.js node_modules/jspdf/dist/jspdf.umd.min.js node_modules/jspdf-autotable/dist/jspdf.plugin.autotable.min.js www/vendor/ && npx cap sync android && cd android && JAVA_HOME=$(echo $HOME/Android/jdk-21*/Contents/Home) ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../HouseLedger.apk"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.10",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.10",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/share": "^7.0.4",
+    "jspdf": "^2.5.2",
+    "jspdf-autotable": "^3.8.4",
+    "qrcode-generator": "^2.0.4"
+  }
+}

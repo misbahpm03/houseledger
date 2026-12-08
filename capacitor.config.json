@@ -1,0 +1,6 @@
+{
+  "appId": "com.houseledger.app",
+  "appName": "House Ledger",
+  "webDir": "www",
+  "android": { "adjustMarginsForEdgeToEdge": "force" }
+}

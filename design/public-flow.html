@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House Ledger — public app flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&display=swap">
+<style>
+  :root {
+    --paper:#0E1C18; --card:#152923; --field:#0B1814; --ink:#E3EDE7; --muted:#8FA59C;
+    --line:#24403A; --accent:#E8AE3C; --on-accent:#241703; --gets:#5CC488; --owes:#EE7B73;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin:0; background:#07110E; color:var(--ink); padding:26px 20px 60px;
+    font:14px/1.45 "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .deck-head { max-width: 760px; margin: 0 auto 30px; }
+  .brand { display:flex; align-items:center; gap:9px; font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .mark { width:26px; height:26px; border-radius:8px; display:grid; place-items:center; background:var(--accent); color:var(--on-accent); font-size:15px; font-weight:800; }
+  .deck-head h1 { font-size:34px; line-height:1.1; letter-spacing:-.02em; margin:16px 0 8px; font-weight:800; }
+  .deck-head p { margin:0; color:var(--muted); max-width:620px; font-size:14px; }
+  .flows { display:grid; gap:7px; margin-top:20px; }
+  .flows div { font-size:12.5px; color:var(--muted); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px; }
+  .flows b { color:var(--ink); margin-right:8px; }
+  .deck { display:grid; grid-template-columns:360px 360px; gap:26px 28px; justify-content:center; }
+  .shot { margin:0; display:grid; gap:10px; }
+  figcaption { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); min-height:30px; }
+  figcaption b { color:var(--accent); font-size:12px; margin-right:6px; }
+  figcaption span { display:block; text-transform:none; letter-spacing:0; font-size:12px; margin-top:2px; }
+  .phone {
+    width:360px; height:780px; border-radius:30px; border:1px solid #1E332C; overflow:hidden; position:relative;
+    background:radial-gradient(120% 70% at 100% 0%, #142A23 0%, var(--paper) 55%);
+    padding:18px 18px 0; display:flex; flex-direction:column;
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.8);
+  }
+  .screen { flex:1; display:flex; flex-direction:column; min-height:0; }
+  .sh { display:flex; align-items:center; gap:10px; min-height:34px; margin-bottom:10px; flex:none; }
+  .back { width:32px; height:32px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; color:var(--ink); flex:none; }
+  .sh h2 { font-size:14px; font-weight:700; margin:0; letter-spacing:-.01em; }
+  .step { margin-left:auto; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .close { margin-left:auto; color:var(--muted); font-size:22px; line-height:1; }
+  h3.big { font-size:25px; line-height:1.15; letter-spacing:-.025em; margin:4px 0 6px; font-weight:800; }
+  .lede { color:var(--muted); font-size:13px; margin:0 0 16px; }
+  .lede b { color:var(--ink); font-weight:700; }
+  .stack { display:flex; flex-direction:column; gap:11px; }
+  .grow { flex:1; }
+  .field { display:grid; gap:6px; }
+  .field > span { font-size:10px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  .input { min-height:44px; border:1px solid var(--line); background:var(--field); border-radius:12px; padding:0 12px; display:flex; align-items:center; font-size:14px; }
+  .input.ph { color:#688078; }
+  .input.mono { font-family:var(--mono); letter-spacing:.16em; font-weight:700; font-size:16px; }
+  .input .eye { margin-left:auto; color:var(--muted); font-size:13px; letter-spacing:0; font-family:"Bricolage Grotesque", system-ui, sans-serif; font-weight:600; }
+  .btn { min-height:46px; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:8px; font-weight:800; font-size:14px; background:var(--accent); color:var(--on-accent); border:1px solid transparent; padding:0 14px; }
+  .btn.ghost { background:transparent; border-color:var(--line); color:var(--ink); font-weight:700; }
+  .btn.soft { background:#1E332C; color:var(--ink); font-weight:700; }
+  .btn.danger { background:none; border-color:transparent; color:var(--owes); font-weight:700; min-height:36px; }
+  .btn.sm { min-height:38px; border-radius:11px; font-size:12.5px; }
+  .link { text-align:center; color:var(--muted); font-size:12.5px; text-decoration:underline; text-underline-offset:3px; }
+  .note { color:var(--muted); font-size:11.5px; margin:0; }
+  .info { display:flex; gap:10px; align-items:flex-start; background:color-mix(in srgb, var(--accent) 8%, var(--card)); border:1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); border-radius:12px; padding:10px 12px; font-size:12px; color:var(--muted); }
+  .info b { color:var(--ink); }
+  .info .ic { color:var(--accent); flex:none; margin-top:1px; }
+  .brandline { display:flex; align-items:center; gap:9px; font-size:13px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .brandline .mark { width:24px; height:24px; font-size:13px; }
+  .hero-copy { margin:26px 0 0; }
+  .hero-copy h1 { font-size:34px; line-height:1.06; letter-spacing:-.035em; margin:0 0 10px; font-weight:800; }
+  .hero-copy p { margin:0; color:var(--muted); font-size:13.5px; max-width:290px; }
+  .rate-card { background:#173A31; border:1px solid #23483D; border-radius:20px; padding:16px 18px; margin:22px 0 0; }
+  .rate-card small { display:block; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:#9DB3A9; }
+  .rate { font-size:52px; font-weight:800; letter-spacing:-.04em; line-height:1; margin:5px 0 12px; }
+  .rate span { font-size:.42em; color:var(--accent); }
+  .rate-stats { display:flex; gap:18px; border-top:1px solid rgba(255,255,255,.12); padding-top:10px; font-size:11px; color:#B9CCC2; }
+  .rate-stats b { color:#fff; font-weight:700; }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--gets); display:inline-block; margin-right:5px; }
+  .field-row { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .checklist { display:grid; gap:7px; font-size:12px; color:var(--muted); }
+  .checklist div { display:flex; gap:8px; align-items:center; }
+  .checklist .ok { color:var(--gets); width:14px; }
+  .checklist .no { color:var(--muted); width:14px; }
+  .mail { align-self:center; width:64px; height:64px; border-radius:50%; display:grid; place-items:center;
+    background:color-mix(in srgb, var(--accent) 14%, var(--card)); border:1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); color:var(--accent); margin:24px 0 14px; }
+  .sheetdemo { position:absolute; inset:0; background:rgba(7,17,14,.62); display:flex; align-items:flex-end; z-index:2; }
+  .sheetpanel { width:100%; background:var(--card); border:1px solid var(--line); border-radius:24px 24px 0 0; padding:12px 18px 18px; }
+  .grab2 { width:42px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 12px; }
+  .sheetpanel h2 { margin:0 0 4px; font-size:21px; letter-spacing:-.02em; }
+  .ghostpage { opacity:.45; }
+  .center { text-align:center; }
+  .center .lede { margin-left:auto; margin-right:auto; }
+  .okmark { align-self:center; width:58px; height:58px; border-radius:50%; display:grid; place-items:center; background:color-mix(in srgb, var(--gets) 16%, var(--card)); border:1px solid color-mix(in srgb, var(--gets) 32%, var(--line)); color:var(--gets); margin:14px 0 12px; }
+  .code { background:var(--card); border:1px solid var(--line); border-radius:15px; padding:12px 13px; display:flex; align-items:center; gap:10px; }
+  .code small { display:block; font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+  .code b { font-family:var(--mono); font-size:18px; letter-spacing:.14em; font-weight:800; }
+  .copy { margin-left:auto; flex:none; font-size:11px; font-weight:700; color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); background:none; border-radius:99px; padding:5px 10px; }
+  .qrrow { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:15px; padding:10px 12px; }
+  .qr { width:52px; height:52px; border-radius:6px; background:#E9F0EA; flex:none; display:grid; grid-template-columns:repeat(7,1fr); grid-template-rows:repeat(7,1fr); padding:4px; gap:1px; }
+  .qr i { display:block; border-radius:1px; }
+  .qr i.on { background:#173A31; }
+  .qrrow b { font-size:12px; display:block; }
+  .qrrow span { font-size:10.5px; color:var(--muted); }
+  .mrow { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:13px; padding:9px 10px; }
+  .av { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; flex:none; font-weight:800; font-size:12px;
+    background:linear-gradient(145deg,#6C5A2E,#3B3220); color:#F4E4C4; border:1px solid #7A6636; }
+  .av.g { background:linear-gradient(145deg,#33413B,#232F2A); border-color:#354A42; color:#BFD0C8; }
+  .mw { display:grid; line-height:1.25; min-width:0; }
+  .mw b { font-size:13px; font-weight:700; }
+  .mw small { font-size:10.5px; color:var(--muted); }
+  .x { margin-left:auto; color:var(--muted); font-size:15px; background:none; border:0; padding:4px; }
+  .addrow { display:flex; gap:7px; align-items:center; }
+  .addrow .input { min-height:40px; font-size:12.5px; padding:0 9px; flex:1.4; }
+  .addrow .input.mob { flex:1.2; }
+  .sq { width:40px; height:40px; flex:none; border-radius:11px; border:1px solid var(--line); background:var(--card); color:var(--accent); font-size:20px; font-weight:700; display:grid; place-items:center; }
+  .pick { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:13px; padding:9px 10px; }
+  .pick.on { border-color:color-mix(in srgb, var(--accent) 55%, var(--line)); background:color-mix(in srgb, var(--accent) 7%, var(--card)); }
+  .radio { margin-left:auto; width:19px; height:19px; border-radius:50%; border:1.5px solid var(--line); flex:none; }
+  .pick.on .radio { border-color:var(--accent); background:radial-gradient(circle, var(--accent) 0 45%, transparent 48%); }
+  .notlisted { display:flex; align-items:center; gap:10px; border:1px dashed color-mix(in srgb, var(--muted) 40%, transparent); border-radius:13px; padding:10px; color:var(--muted); font-size:12px; }
+  .notlisted .plus { color:var(--accent); font-size:16px; }
+  .mbar { display:flex; align-items:center; gap:9px; margin-bottom:12px; flex:none; }
+  .mbar .who { display:grid; line-height:1.2; }
+  .mbar .who b { font-size:16px; font-weight:800; letter-spacing:-.01em; }
+  .mbar .who small { font-size:10.5px; color:var(--muted); }
+  .badge { margin-left:auto; font-size:10px; font-weight:700; padding:4px 9px; border-radius:99px; background:color-mix(in srgb, var(--accent) 16%, transparent); color:var(--accent); border:1px solid color-mix(in srgb, var(--accent) 28%, transparent); }
+  .chev { color:var(--muted); font-size:16px; }
+  .rate-card.mini { margin:0 0 10px; padding:13px 16px; border-radius:16px; }
+  .rate-card.mini .rate { font-size:40px; margin:4px 0 9px; }
+  .rate-card.mini .rate-stats { padding-top:8px; font-size:10px; gap:14px; }
+  .yours { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:13px 14px; margin-bottom:10px; }
+  .yours-head { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:9px; }
+  .pill { font-size:10px; font-weight:800; padding:4px 9px; border-radius:99px; }
+  .pill.red { color:#FFC9C5; background:color-mix(in srgb, var(--owes) 18%, transparent); border:1px solid color-mix(in srgb, var(--owes) 30%, transparent); }
+  .yline { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); padding:4px 0; }
+  .yline b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  .yours .note { border-top:1px dashed var(--line); margin-top:6px; padding-top:7px; font-size:10px; }
+  .whohead { display:flex; align-items:baseline; justify-content:space-between; margin:2px 0 6px; }
+  .whohead b { font-size:13px; }
+  .whohead span { font-size:10.5px; color:var(--muted); }
+  .whow { display:flex; align-items:center; gap:9px; padding:6px 0; font-size:12px; }
+  .whow .av { width:26px; height:26px; font-size:10px; }
+  .whow b { font-weight:600; }
+  .whow .amt { margin-left:auto; font-weight:700; font-variant-numeric:tabular-nums; }
+  .whow .amt.owes { color:var(--owes); }
+  .whow .amt.gets { color:var(--gets); }
+  .tabs { margin-top:auto; display:flex; gap:3px; padding:5px; border-radius:18px; background:#0B1814; border:1px solid #1E332C; margin-bottom:12px; flex:none; }
+  .tabs span { flex:1; text-align:center; font-size:10.5px; font-weight:600; color:var(--muted); padding:9px 0; border-radius:13px; }
+  .tabs span.on { background:var(--accent); color:var(--on-accent); font-weight:800; }
+  .sect { margin-bottom:14px; }
+  .slabel { display:block; font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:6px; }
+  .srow { display:flex; align-items:center; gap:9px; min-height:38px; border-bottom:1px solid var(--line); font-size:12px; }
+  .srow:last-child { border-bottom:0; }
+  .srow > span:first-child { color:var(--muted); }
+  .srow b { margin-left:auto; font-weight:700; font-size:12px; }
+  .srow .mono { font-family:var(--mono); letter-spacing:.12em; }
+  .srow .edit { margin-left:auto; color:var(--accent); font-size:11px; font-weight:700; }
+  .mgr { display:flex; align-items:center; gap:9px; min-height:42px; }
+  .mgr .mw b { font-size:11.5px; }
+  .dashed { width:100%; min-height:38px; border:1px dashed color-mix(in srgb, var(--muted) 40%, transparent); border-radius:11px; background:none; color:var(--ink); font-size:12px; font-weight:700; margin-top:6px; }
+  .dashed b { color:var(--accent); }
+  .linkrow { cursor:pointer; }
+  .linkrow span:last-child { margin-left:auto; color:var(--muted); }
+  .foot { margin-top:auto; padding:14px 0 6px; font-size:10px; color:var(--muted); text-align:center; }
+  @media (max-width: 800px) {
+    body { padding:18px 12px 40px; }
+    .deck { grid-template-columns: 360px; gap:22px; }
+    .deck-head h1 { font-size:28px; }
+  }
+  html.single body { padding:0; background:var(--paper); }
+  html.single .deck-head { display:none; }
+  html.single .deck { display:block; }
+  html.single .shot { display:block; margin:0; }
+  html.single figcaption { display:none; }
+  html.single .phone { width:360px; height:780px; border:0; border-radius:0; box-shadow:none; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+
+<header class="deck-head">
+  <div class="brand"><span class="mark">৳</span> House Ledger</div>
+  <h1>Public app — page by page</h1>
+  <p>From first download to a live mess. Invite links replace temporary passwords, members join read-only from the manager's roster, and one person has one mess. Same dark visual language as the current app; sample numbers throughout.</p>
+  <div class="flows">
+    <div><b>Create</b> Welcome → Create a mess → Check email (invite link) → Set password → Mess ready → Add members</div>
+    <div><b>Join</b> Welcome → Join a mess (one per person) → Pick your name → Member home</div>
+    <div><b>Manage</b> Mess settings → Invite another manager → Manager accepts by email</div>
+    <div><b>PDF</b> Header carries mess name · Mess ID · manager name/email · month · generated date</div>
+  </div>
+</header>
+
+<main class="deck">
+
+  <!-- 01 -->
+  <figure class="shot">
+    <figcaption><b>01</b> Welcome <span>First launch, no mess linked. Two clear doors: create or join.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="brandline"><span class="mark">৳</span> House Ledger</div>
+      <div class="hero-copy">
+        <h1>One mess.<br>One ledger.</h1>
+        <p>Meals, bazar, rent and bills — shared without the group-chat maths.</p>
+      </div>
+      <div class="rate-card">
+        <small>Meal rate · December</small>
+        <div class="rate">৳41<span>.08</span></div>
+        <div class="rate-stats"><span><b>240</b> meals</span><span><b>৳9,860</b> bazar</span><span><span class="dot"></span>just bazar</span></div>
+      </div>
+      <div class="stack" style="margin-top:16px">
+        <button class="btn">Create a mess</button>
+        <button class="btn ghost">Join a mess</button>
+        <div class="link">I'm a manager — sign in</div>
+      </div>
+      <p class="foot">Free to use · Works offline</p>
+    </div></div>
+  </figure>
+
+  <!-- 02 -->
+  <figure class="shot">
+    <figcaption><b>02</b> Create a mess <span>House name, your name and email. This account becomes the first manager.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="sh"><span class="back"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></span><h2>Create a mess</h2><span class="step">1 of 2</span></div>
+      <h3 class="big">Start your mess</h3>
+      <p class="lede">You'll be the manager. You can add more managers later.</p>
+      <div class="stack">
+        <label class="field"><span>House name</span><div class="input">Our House</div></label>
+        <label class="field"><span>Your name</span><div class="input">Misabah</div></label>
+        <label class="field"><span>Email</span><div class="input">misabah@example.com</div></label>
+      </div>
+      <div class="info" style="margin-top:13px">
+        <span class="ic">✉</span>
+        <span>We'll email you an <b>invite link</b>. Open it to set your password and create the mess.</span>
+      </div>
+      <div class="stack" style="margin-top:14px">
+        <button class="btn">Create mess</button>
+        <div class="link">Already have a mess? Join instead</div>
+      </div>
+      <p class="foot">The email is your manager sign-in.</p>
+    </div></div>
+  </figure>
+
+  <!-- 03 -->
+  <figure class="shot">
+    <figcaption><b>03</b> Check your email <span>Invite link, not a temporary password. No email preview inside the app.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="sh"><h2>Check your email</h2><span class="close">×</span></div>
+      <div class="mail"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l7.3 5.2a2 2 0 0 0 2.4 0L20.5 7"/></svg></div>
+      <div class="center">
+        <h3 class="big">Check your inbox</h3>
+        <p class="lede">We sent an <b>invite link</b> to <b>misabah@example.com</b>. Open it on this phone to set your password and finish setting up <b>Our House</b>.</p>
+      </div>
+      <div class="info" style="margin-top:4px">
+        <span class="ic">i</span>
+        <span>The link opens <b>House Ledger</b> directly. If it doesn't, it shows a <b>Continue in app</b> button.</span>
+      </div>
+      <div class="stack" style="margin-top:14px">
+        <button class="btn">Open email app</button>
+        <button class="btn ghost">Resend invite</button>
+        <div class="link">Use a different email</div>
+      </div>
+      <p class="foot">Single use · expires in 24 hours</p>
+    </div></div>
+  </figure>
+
+  <!-- 04 -->
+  <figure class="shot">
+    <figcaption><b>04</b> Set password (owner) <span>The invite link lands here. No temporary password to copy.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="sh"><span class="back"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></span><h2>Set your password</h2><span class="step">Invite link</span></div>
+      <h3 class="big">You're almost in</h3>
+      <p class="lede">You opened the invite link for <b>Our House</b>. Set a password to create your manager account.</p>
+      <div class="stack">
+        <label class="field"><span>New password</span><div class="input ph">At least 8 characters</div></label>
+        <label class="field"><span>Confirm password</span><div class="input ph">Repeat it</div></label>
+      </div>
+      <div class="checklist" style="margin-top:13px">
+        <div><span class="ok">✓</span> At least 8 characters</div>
+        <div><span class="ok">✓</span> One number or symbol</div>
+        <div><span class="no">○</span> Not the same as your email</div>
+      </div>
+      <div class="stack" style="margin-top:16px">
+        <button class="btn">Create account</button>
+        <div class="link">Back to email</div>
+      </div>
+      <p class="foot">This email becomes your sign-in. You can change the password later.</p>
+    </div></div>
+  </figure>
+
+  <!-- 05 -->
+  <figure class="shot">
+    <figcaption><b>05</b> Mess ready <span>The two codes every member needs. Copy, share or show a QR.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="sh"><h2>Mess ready</h2></div>
+      <div class="okmark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+      <div class="center">
+        <h3 class="big">Your mess is ready</h3>
+        <p class="lede">Share these two codes with the people in your mess.</p>
+      </div>
+      <div class="stack" style="margin-top:4px">
+        <div class="code"><div><small>Mess ID</small><b>M7K4Q2</b></div><button class="copy">Copy</button></div>
+        <div class="code"><div><small>Join password</small><b>TIGER7</b></div><button class="copy">Copy</button></div>
+        <div class="qrrow">
+          <div class="qr" data-qr></div>
+          <div><b>Scan to join</b><span>Members can scan this instead of typing both codes.</span></div>
+        </div>
+      </div>
+      <div class="stack" style="margin-top:14px">
+        <button class="btn">Add members now</button>
+        <button class="btn ghost">Share codes</button>
+        <div class="link">I'll do this later</div>
+      </div>
+      <p class="foot">Members can view the mess. Only managers can edit it.</p>
+    </div></div>
+  </figure>
+
+  <!-- 06 -->
+  <figure class="shot">
+    <figcaption><b>06</b> Add members <span>Optional step. Add names now so members can pick themselves on joining.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="sh"><span class="back"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></span><h2>Add members</h2><span class="step">Optional</span></div>
+      <h3 class="big">Who lives here?</h3>
+      <p class="lede">Add the people in your mess. You can do this any time from Members.</p>
+      <div class="stack">
+        <div class="mrow"><span class="av">M</span><span class="mw"><b>Misabah</b><small>01711-000000 · Manager</small></span><button class="x">×</button></div>
+        <div class="mrow"><span class="av">N</span><span class="mw"><b>Nayeem</b><small>01822-000000</small></span><button class="x">×</button></div>
+        <div class="mrow"><span class="av">R</span><span class="mw"><b>Rafi</b><small>01933-000000</small></span><button class="x">×</button></div>
+        <div class="mrow"><span class="av g">G</span><span class="mw"><b>Guest</b><small>Meals only</small></span><button class="x">×</button></div>
+      </div>
+      <div class="addrow" style="margin-top:10px">
+        <div class="input ph">Name</div>
+        <div class="input ph mob">01XXX-XXXXXX</div>
+        <button class="sq">+</button>
+      </div>
+      <p class="note" style="margin-top:7px">Guests are added with “Include in bills” off.</p>
+      <div class="stack" style="margin-top:16px">
+        <button class="btn">Done</button>
+        <div class="link">Skip for now</div>
+      </div>
+      <p class="foot">You can also add members from any shared invite link.</p>
+    </div></div>
+  </figure>
+
+  <!-- 07 -->
+  <figure class="shot">
+    <figcaption><b>07</b> Join a mess <span>Members enter the mess ID and join password from their manager.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="sh"><span class="back"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></span><h2>Join a mess</h2></div>
+      <h3 class="big">Join a mess</h3>
+      <p class="lede">Enter the codes your manager shared with you.</p>
+      <div class="stack">
+        <label class="field"><span>Mess ID</span><div class="input mono">M7K4Q2</div></label>
+        <label class="field"><span>Join password</span><div class="input mono">TIGER7<span class="eye">show</span></div></label>
+      </div>
+      <div class="info" style="margin-top:13px">
+        <span class="ic">i</span>
+        <span>Both codes are <b>case-insensitive</b>. Ask your manager if they don't work.</span>
+      </div>
+      <div class="stack" style="margin-top:14px">
+        <button class="btn">Join mess</button>
+        <div class="link">Create a new mess instead</div>
+      </div>
+      <p class="foot">Joining is free. No email needed for members.</p>
+    </div></div>
+  </figure>
+
+  <!-- 08 -->
+  <figure class="shot">
+    <figcaption><b>08</b> Pick your name <span>Roster-only. If you're not listed, the manager must add you first.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="sh"><span class="back"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></span><h2>You're in</h2><span class="badge">Our House</span></div>
+      <h3 class="big">Who are you?</h3>
+      <p class="lede">Pick your name from the list your manager added. This only personalises your view.</p>
+      <div class="stack">
+        <div class="pick on"><span class="av">M</span><span class="mw"><b>Misabah</b><small>You</small></span><span class="radio"></span></div>
+        <div class="pick"><span class="av">N</span><span class="mw"><b>Nayeem</b><small>01822-000000</small></span><span class="radio"></span></div>
+        <div class="pick"><span class="av">R</span><span class="mw"><b>Rafi</b><small>01933-000000</small></span><span class="radio"></span></div>
+        <div class="pick"><span class="av">S</span><span class="mw"><b>Sakib</b><small>01644-000000</small></span><span class="radio"></span></div>
+        <div class="info"><span class="ic">i</span><span>Not on the list? Ask your manager to add your name in <b>Members</b>, then join again.</span></div>
+      </div>
+      <div class="stack" style="margin-top:14px">
+        <button class="btn">Continue to mess</button>
+      </div>
+      <p class="foot">Joining is read-only. Managers still update the ledger.</p>
+    </div></div>
+  </figure>
+
+  <!-- 09 -->
+  <figure class="shot">
+    <figcaption><b>09</b> Member home <span>Read-only overview with “your December” first. No Members/manager tab.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="mbar">
+        <span class="av">M</span>
+        <span class="who"><b>Our House</b><small>Member · December 2026</small></span>
+        <span class="badge">Member</span>
+      </div>
+      <div class="rate-card mini">
+        <small>Meal rate · December (bazar only)</small>
+        <div class="rate">৳41<span>.08</span></div>
+        <div class="rate-stats"><span><b>240</b> meals</span><span><b>৳9,860</b> bazar</span><span><span class="dot"></span>just bazar</span></div>
+      </div>
+      <div class="yours">
+        <div class="yours-head"><span>Your December</span><span class="pill red">Owes ৳2,340</span></div>
+        <div class="yline"><span>Meals · 56</span><b>৳2,300</b></div>
+        <div class="yline"><span>Bills share</span><b>৳0</b></div>
+        <div class="yline"><span>Paid in</span><b>৳1,000</b></div>
+        <p class="note">View only — your manager updates the ledger.</p>
+      </div>
+      <div class="whohead"><b>Who owes what</b><span>This month</span></div>
+      <div class="whow"><span class="av">N</span><b>Nayeem</b><span class="amt gets">Gets ৳820</span></div>
+      <div class="whow"><span class="av">R</span><b>Rafi</b><span class="amt owes">Owes ৳1,240</span></div>
+      <div class="whow"><span class="av g">G</span><b>Guest</b><span class="amt owes">Owes ৳540</span></div>
+      <div class="info" style="margin-top:8px"><span class="ic">i</span><span>Meals and bills are updated by your manager. <b>Ask for a correction</b> if something looks off.</span></div>
+      <div class="tabs"><span class="on">Overview</span><span>Meals</span><span>Money</span><span>Spending</span></div>
+    </div></div>
+  </figure>
+
+  <!-- 10 -->
+  <figure class="shot">
+    <figcaption><b>10</b> Mess settings <span>Codes, managers and account. The manager's control room.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="sh"><span class="back"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></span><h2>Mess settings</h2></div>
+      <div class="sect">
+        <span class="slabel">Mess</span>
+        <div class="srow"><span>House name</span><b>Our House</b></div>
+        <div class="srow"><span>Mess ID</span><b class="mono">M7K4Q2</b><span class="edit">Copy</span></div>
+        <div class="srow"><span>Join password</span><b class="mono">TIGER7</b><span class="edit">New</span></div>
+        <div class="srow"><span>Share invite</span><span class="edit">Share</span></div>
+      </div>
+      <div class="sect">
+        <span class="slabel">Managers</span>
+        <div class="mgr"><span class="av">M</span><span class="mw"><b>misabah@example.com</b><small>You · owner</small></span></div>
+        <button class="dashed"><b>+</b> Add manager by email</button>
+        <p class="note" style="margin-top:7px">Any manager can invite another. Managers can edit everything you can.</p>
+      </div>
+      <div class="sect">
+        <span class="slabel">Account</span>
+        <div class="srow linkrow"><span>Change password</span><span>›</span></div>
+        <div class="srow linkrow"><span>Notifications</span><span>›</span></div>
+      </div>
+      <div class="stack" style="margin-top:2px">
+        <button class="btn danger">Leave this mess</button>
+        <button class="btn ghost">Sign out</button>
+      </div>
+      <p class="foot">Only the owner can delete a mess.</p>
+    </div></div>
+  </figure>
+
+  <!-- 11 -->
+  <figure class="shot">
+    <figcaption><b>11</b> Add a manager <span>Bottom sheet from settings. Any manager can invite another by email.</span></figcaption>
+    <div class="phone">
+      <div class="screen ghostpage">
+        <div class="sh"><span class="back"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></span><h2>Mess settings</h2></div>
+        <div class="sect">
+          <span class="slabel">Mess</span>
+          <div class="srow"><span>House name</span><b>Our House</b></div>
+          <div class="srow"><span>Mess ID</span><b class="mono">M7K4Q2</b></div>
+          <div class="srow"><span>Join password</span><b class="mono">TIGER7</b></div>
+        </div>
+        <div class="sect">
+          <span class="slabel">Managers</span>
+          <div class="mgr"><span class="av">M</span><span class="mw"><b>misabah@example.com</b><small>You · owner</small></span></div>
+        </div>
+      </div>
+      <div class="sheetdemo"><div class="sheetpanel">
+        <span class="grab2"></span>
+        <h2>Add a manager</h2>
+        <p class="lede">They'll get an email invite to manage <b>Our House</b>.</p>
+        <label class="field"><span>Email</span><div class="input ph">friend@example.com</div></label>
+        <div class="stack" style="margin-top:14px">
+          <button class="btn">Send invite</button>
+          <div class="link">Cancel</div>
+        </div>
+        <p class="foot" style="margin-top:16px">After sending: a “pending invite” row appears until they accept.</p>
+      </div></div>
+    </div>
+  </figure>
+
+  <!-- 12 -->
+  <figure class="shot">
+    <figcaption><b>12</b> Manager invite accepted <span>The invited manager sets a password, then lands straight in the mess.</span></figcaption>
+    <div class="phone"><div class="screen">
+      <div class="sh"><h2>Join as manager</h2><span class="badge">Our House</span></div>
+      <h3 class="big">You've been invited</h3>
+      <p class="lede"><b>Misabah</b> invited you to manage <b>Our House</b>. Set a password to accept.</p>
+      <div class="stack">
+        <label class="field"><span>Your name</span><div class="input">Nayeem</div></label>
+        <label class="field"><span>New password</span><div class="input ph">At least 8 characters</div></label>
+        <label class="field"><span>Confirm password</span><div class="input ph">Repeat it</div></label>
+      </div>
+      <div class="stack" style="margin-top:16px">
+        <button class="btn">Accept invite</button>
+      </div>
+      <p class="foot">You'll be able to edit meals, money, members and the mess codes.</p>
+    </div></div>
+  </figure>
+
+</main>
+
+<script>
+  // decorative QR
+  document.querySelectorAll('[data-qr]').forEach(el => {
+    let seed = 9;
+    for (let i = 0; i < 49; i++) {
+      seed = (seed * 73 + 41) % 97;
+      const cell = document.createElement('i');
+      if (seed > 44) cell.className = 'on';
+      el.appendChild(cell);
+    }
+  });
+  // single-screen render for screenshots: #screen-3
+  const m = location.hash.match(/^#screen-(\d+)$/);
+  if (m) {
+    document.documentElement.classList.add('single');
+    const shots = [...document.querySelectorAll('.shot')];
+    shots.forEach((s, i) => { s.hidden = i + 1 !== Number(m[1]); });
+  }
+</script>
+</body>
+</html>

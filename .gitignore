@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+*.apk
+backups/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+supabase/.temp/
